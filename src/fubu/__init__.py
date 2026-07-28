@@ -1,8 +1,11 @@
-"""FUBU — Read and analyze FUBU Twitter datasets (v3 binary format)."""
+"""Read and analyze FUBU V3 and anonymized release datasets."""
 
 from fubu.dataset import Dataset
+from fubu.release import AnonymizedRelease, load_release
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
+
+__all__ = ["AnonymizedRelease", "Dataset", "load", "load_release"]
 
 
 def load(path: str) -> Dataset:

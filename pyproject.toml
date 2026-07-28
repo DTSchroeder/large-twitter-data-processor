@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fubu"
-version = "0.1.0"
-description = "Read and analyze FUBU Twitter datasets (v3 binary format)"
+version = "0.2.0"
+description = "Read and analyze FUBU V3 and anonymized release datasets"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -26,8 +26,9 @@ dependencies = [
 
 [project.optional-dependencies]
 edges = ["pandas>=2.0"]
-all = ["pandas>=2.0", "networkx>=3.0", "matplotlib>=3.7"]
-dev = ["pytest>=7.0", "pandas>=2.0"]
+release = ["pyarrow>=14"]
+all = ["pandas>=2.0", "networkx>=3.0", "matplotlib>=3.7", "pyarrow>=14"]
+dev = ["pytest>=7.0", "pandas>=2.0", "pyarrow>=14"]
 
 [project.scripts]
 fubu = "fubu.cli:main"

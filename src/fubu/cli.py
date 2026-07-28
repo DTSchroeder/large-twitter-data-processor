@@ -167,6 +167,25 @@ def cmd_daily(args):
         print(f"{d.isoformat():>12s}  {b.count:>12,}")
 
 
+def cmd_release_info(args):
+    """Show anonymized release metadata without loading Parquet tables."""
+    from fubu import load_release
+
+    release = load_release(args.path)
+    info = release.info()
+    print(f"Dataset: {info['dataset']}")
+    print(f"Version: {info['version']}")
+    print(f"Path:    {info['path']}")
+    print()
+    print("Tables:")
+    for name, table in info["tables"].items():
+        count = table["row_count"]
+        count_text = f"{count:,}" if isinstance(count, int) else "unknown"
+        print(f"  {name:12s}  {count_text:>14s}")
+    print(f"\nAggregates: {len(info['aggregate_files'])}")
+    print(f"Excluded fields documented: {len(info['excluded_fields'])}")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="fubu", description="Explore FUBU Twitter datasets")
     sub = parser.add_subparsers(dest="command")
@@ -194,6 +213,9 @@ def main():
     p = sub.add_parser("daily", help="Show daily activity")
     p.add_argument("path", help="Path to dataset directory")
 
+    p = sub.add_parser("release-info", help="Show anonymized release metadata")
+    p.add_argument("path", help="Path to anonymized release directory")
+
     args = parser.parse_args()
 
     if args.command is None:
@@ -207,6 +229,7 @@ def main():
         "timeline": cmd_timeline,
         "interactions": cmd_interactions,
         "daily": cmd_daily,
+        "release-info": cmd_release_info,
     }
     commands[args.command](args)
 

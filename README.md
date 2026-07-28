@@ -1,19 +1,55 @@
-# FUBU — For Us By Us Twitter Dataset Reader
+# FUBU - For Us By Us Dataset Reader
 
-Python library for reading and analyzing [FUBU Twitter datasets](https://github.com/DTSchroeder/Cowork-19) (v3 binary format).
+Python library for reading and analyzing FUBU V3 binary datasets and textless,
+anonymized Parquet releases.
 
-These datasets contain preprocessed Twitter data with embedded LLM labels, social contact networks, and multiple binary indices for efficient querying.
+The V3 reader supports local research datasets with compact statuses, labels,
+social contact networks, and binary indices. The release reader supports
+de-identified public packages without requiring the full dataset in memory.
 
 ## Installation
 
 ```bash
 pip install .                  # Core (numpy only)
 pip install ".[edges]"         # + pandas for edge list DataFrames
-pip install ".[all]"           # + pandas, networkx, matplotlib
+pip install ".[release]"       # + pyarrow for anonymized releases
+pip install ".[all]"           # + pandas, pyarrow, networkx, matplotlib
 pip install -e ".[all]"        # Editable install for development
 ```
 
-## Quick Start
+## Anonymized Release Quick Start
+
+```python
+import fubu
+
+release = fubu.load_release("/path/to/epstein_v4_anon_zenodo_linked")
+print(release.info())
+
+# Tables are lazy PyArrow datasets. Project only the required columns.
+statuses = release.table("statuses")
+counts = statuses.count_rows()
+
+# Stream batches rather than loading tens of millions of rows at once.
+for batch in release.batches(
+    "statuses",
+    columns=["record_id", "created_month", "status_type", "annotation_id"],
+):
+    print(batch.num_rows)
+
+# Selected aggregate CSV files are small and use the standard library reader.
+monthly = release.aggregate_rows("monthly.csv")
+```
+
+The release tables are joined with release-only identifiers:
+
+- `statuses.annotation_id` to `annotations.annotation_id`
+- `relations.source_record_id` to `statuses.record_id`
+- `relations.target_record_id` to `statuses.record_id`
+
+Original platform IDs and source text are absent from the anonymized package,
+and the library has no reverse mapping.
+
+## V3 Quick Start
 
 ```python
 import fubu
@@ -48,9 +84,10 @@ fubu stats /path/to/corona_v3         # Label distribution
 fubu daily /path/to/corona_v3         # Daily activity
 fubu timeline /path/to/corona_v3 123  # User timeline
 fubu interactions /path/to/corona_v3 456  # Tweet interactions
+fubu release-info /path/to/anonymized_release  # Release manifest summary
 ```
 
-## Dataset Structure
+## V3 Dataset Structure
 
 A v3 dataset directory contains:
 
