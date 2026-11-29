@@ -59,14 +59,14 @@ def cmd_head(args):
         print()
 
 
-def cmd_stats(args):
+def cmd_stats(args, *, sentiment_reader=None, status_stream=None):
     """Show label statistics from statuses."""
     from collections import Counter
 
     from fubu import load
     from fubu.labels import SENTIMENT, TOXICITY_SEVERITY, BOT_LIKELIHOOD, decode
 
-    ds = load(args.path)
+    statuses = load(args.path).statuses() if status_stream is None else status_stream
     limit = args.limit
 
     total = 0
@@ -77,11 +77,21 @@ def cmd_stats(args):
     conspiracy = 0
     misinfo = 0
 
-    for i, status in enumerate(ds.statuses()):
+    exclusions = Counter()
+    for i, status in enumerate(statuses):
         if limit and i >= limit:
             break
         total += 1
         type_counts[status.type_name] += 1
+        if sentiment_reader is not None:
+            outcome = sentiment_reader(status)
+            if outcome in SENTIMENT:
+                sentiment_counts[outcome] += 1
+            elif outcome in ('failed', 'missing', 'unknown_or_invalid', 'ambiguous'):
+                exclusions[outcome] += 1
+            else:
+                raise ValueError("Unexpected sentiment reader outcome")
+            continue
         if status.has_labels:
             labeled += 1
             labels = status.labels
@@ -92,6 +102,9 @@ def cmd_stats(args):
             if labels.is_misinfo:
                 misinfo += 1
 
+    if sentiment_reader is not None:
+        return dict(statuses=total, sentiment_counts=dict(sentiment_counts + exclusions),
+                    valid_sentiment_denominator=sum(sentiment_counts.values()))
     print(f"Total statuses scanned: {total:,}")
     print(f"Labeled:                {labeled:,} ({100*labeled/max(total,1):.1f}%)")
     print()
